@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blue Bubbles Grooming – Book an Appointment</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root {
+    --blue: #1a6fbd; --blue-light: #4aa3e8; --blue-dark: #0d4a8a;
+    --orange: #e8651a; --orange-light: #f5a05a;
+    --cream: #fdf6ee; --white: #ffffff; --text: #1c2b3a; --muted: #6b8099;
+    --bubble: rgba(74,163,232,0.12); --radius: 18px;
+    --shadow: 0 4px 24px rgba(26,111,189,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito', sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; }
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(circle at 10% 20%, rgba(74,163,232,0.10) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(232,101,26,0.07) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(74,163,232,0.05) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .bubble-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .bubble-bg span {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.7), rgba(74,163,232,0.18));
+    border: 1.5px solid rgba(74,163,232,0.25); animation: floatUp linear infinite;
+  }
+  .bubble-bg span:nth-child(1) { width:60px; height:60px; left:8%;  animation-duration:12s; animation-delay:0s; }
+  .bubble-bg span:nth-child(2) { width:30px; height:30px; left:20%; animation-duration:9s;  animation-delay:2s; }
+  .bubble-bg span:nth-child(3) { width:80px; height:80px; left:35%; animation-duration:15s; animation-delay:4s; }
+  .bubble-bg span:nth-child(4) { width:45px; height:45px; left:55%; animation-duration:11s; animation-delay:1s; }
+  .bubble-bg span:nth-child(5) { width:25px; height:25px; left:70%; animation-duration:8s;  animation-delay:5s; }
+  .bubble-bg span:nth-child(6) { width:65px; height:65px; left:85%; animation-duration:13s; animation-delay:3s; }
+  .bubble-bg span:nth-child(7) { width:35px; height:35px; left:92%; animation-duration:10s; animation-delay:7s; }
+  @keyframes floatUp {
+    from { transform: translateY(110vh) scale(0.8); opacity: 0; }
+    10%  { opacity: 1; } 90% { opacity: 0.7; }
+    to   { transform: translateY(-20vh) scale(1.1); opacity: 0; }
+  }
+  .page-wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 20px 60px; }
+  header { text-align: center; padding: 44px 0 30px; }
+  .logo-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 6px; }
+  .logo-paw { font-size: 2.4rem; }
+  header h1 { font-family: 'Fredoka One', cursive; font-size: clamp(2rem,5vw,3rem); color: var(--blue-dark); letter-spacing: 1px; line-height: 1; }
+  header h1 span { color: var(--orange); }
+  header p.tagline { font-size: 1rem; font-weight: 700; color: var(--blue); letter-spacing: 0.5px; text-transform: uppercase; margin-top: 4px; }
+  .header-badges { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .badge { background: var(--blue-dark); color: white; padding: 5px 14px; border-radius: 99px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.4px; }
+  .badge.orange { background: var(--orange); }
+  .tab-nav {
+    display: flex; gap: 8px; justify-content: center;
+    background: white; border-radius: 99px; padding: 6px;
+    box-shadow: var(--shadow); width: fit-content; margin: 28px auto 24px;
+  }
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.92rem;
+    padding: 9px 24px; border-radius: 99px; color: var(--muted);
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .tab-btn.active { background: var(--blue); color: white; box-shadow: 0 2px 12px rgba(26,111,189,0.25); }
+  .tab-btn:hover:not(.active) { color: var(--blue); background: var(--bubble); }
+  #loginOverlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(10,30,60,0.55); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  #loginOverlay.open { display: flex; }
+  .login-box {
+    background: white; border-radius: 24px; padding: 36px 32px;
+    max-width: 360px; width: 100%; text-align: center;
+    box-shadow: 0 20px 70px rgba(0,0,0,0.22); animation: slideUp 0.3s ease;
+  }
+  .login-box .lock-icon { font-size: 3rem; margin-bottom: 10px; }
+  .login-box h3 { font-family: 'Fredoka One', cursive; font-size: 1.6rem; color: var(--blue-dark); margin-bottom: 4px; }
+  .login-box p { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
+  .login-box input {
+    text-align: center; font-size: 1.1rem; letter-spacing: 3px;
+    border: 2.5px solid #d8e8f5; border-radius: 14px; padding: 12px; margin-bottom: 14px;
+  }
+  .login-box input:focus { border-color: var(--blue); }
+  .login-btn {
+    width: 100%; padding: 13px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+    color: white; font-family: 'Fredoka One', cursive; font-size: 1.1rem;
+    border-radius: 14px; box-shadow: 0 4px 16px rgba(26,111,189,0.28); transition: transform 0.15s;
+  }
+  .login-btn:hover { transform: translateY(-2px); }
+  .login-cancel { margin-top: 12px; background: none; border: none; cursor: pointer; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.85rem; color: var(--muted); }
+  .login-cancel:hover { color: var(--blue-dark); }
+  .login-error { color: #e03e3e; font-size: 0.82rem; font-weight: 700; margin-top: -8px; margin-bottom: 10px; display: none; }
+  .owner-bar { display: none; justify-content: flex-end; margin-bottom: -10px; margin-top: 6px; }
+  .owner-bar.visible { display: flex; }
+  .logout-btn { background: #fff0f0; border: 1.5px solid #f5bcbc; color: #c04040; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.78rem; padding: 5px 14px; border-radius: 99px; cursor: pointer; transition: background 0.15s; }
+  .logout-btn:hover { background: #ffe0e0; }
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  .card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; }
+  .card-title { font-family: 'Fredoka One', cursive; font-size: 1.4rem; color: var(--blue-dark); display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+  .card-title .icon { font-size: 1.5rem; }
+  .booking-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:600px) { .booking-grid { grid-template-columns: 1fr; } }
+  .full-span { grid-column: 1 / -1; }
+  label { display: block; font-weight: 700; font-size: 0.88rem; color: var(--blue-dark); margin-bottom: 5px; }
+  input, select, textarea { width: 100%; padding: 11px 14px; border: 2px solid #d8e8f5; border-radius: 12px; font-family: 'Nunito', sans-serif; font-size: 0.95rem; color: var(--text); background: #f6faff; transition: border 0.2s; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--blue-light); background: white; }
+  textarea { resize: vertical; min-height: 80px; }
+  .service-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 4px; }
+  .svc-card { border: 2.5px solid #d8e8f5; border-radius: 14px; padding: 14px 16px; cursor: pointer; transition: all 0.18s; background: #f6faff; position: relative; }
+  .svc-card:hover { border-color: var(--blue-light); background: white; }
+  .svc-card.selected { border-color: var(--blue); background: #eef6ff; }
+  .svc-card.selected::after { content: '✓'; position: absolute; top: 8px; right: 10px; color: var(--blue); font-weight: 900; font-size: 1rem; }
+  .svc-card h4 { font-size: 0.92rem; font-weight: 800; color: var(--blue-dark); margin-bottom: 2px; }
+  .svc-card p  { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+  .svc-card .price { font-weight: 800; color: var(--orange); font-size: 0.9rem; margin-top: 4px; }
+  .size-picker { display: flex; gap: 10px; flex-wrap: wrap; }
+  .size-btn { border: 2px solid #d8e8f5; border-radius: 10px; background: #f6faff; cursor: pointer; padding: 8px 18px; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.88rem; color: var(--muted); transition: all 0.18s; }
+  .size-btn.selected { border-color: var(--orange); background: #fff4ec; color: var(--orange); }
+  .size-btn:hover:not(.selected) { border-color: var(--blue-light); color: var(--blue); }
+  .addon-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+  .addon-chip { border: 2px solid #d8e8f5; border-radius: 99px; padding: 6px 16px; cursor: pointer; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.82rem; color: var(--muted); background: #f6faff; transition: all 0.18s; }
+  .addon-chip.selected { border-color: var(--blue); background: #eef6ff; color: var(--blue); }
+  .submit-btn { width: 100%; padding: 15px; border-radius: 14px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); color: white; font-family: 'Fredoka One', cursive; font-size: 1.2rem; letter-spacing: 0.5px; margin-top: 6px; box-shadow: 0 4px 18px rgba(26,111,189,0.3); transition: transform 0.15s, box-shadow 0.15s; }
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(26,111,189,0.38); }
+  .submit-btn:active { transform: translateY(0); }
+  .submit-btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+  .price-estimate { background: linear-gradient(135deg, #eef6ff, #fff4ec); border: 2px dashed var(--blue-light); border-radius: 14px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .price-estimate span { font-weight: 700; color: var(--muted); font-size: 0.9rem; }
+  .price-estimate strong { font-family: 'Fredoka One', cursive; font-size: 1.5rem; color: var(--orange); }
+  .email-notice { background: #eef6ff; border: 1.5px solid #c0d8f0; border-radius: 12px; padding: 10px 14px; font-size: 0.82rem; color: var(--blue-dark); font-weight: 700; margin-top: 12px; display: flex; align-items: center; gap: 8px; }
+  .setup-notice { background: #fffbea; border: 2px solid #f5d97a; border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; font-size: 0.85rem; color: #7a5a00; }
+  .setup-notice strong { font-weight: 800; display: block; margin-bottom: 4px; font-size: 0.9rem; }
+  .setup-notice code { background: rgba(0,0,0,0.06); padding: 2px 6px; border-radius: 5px; font-size: 0.82rem; font-family: monospace; }
+  #confirmation { display: none; text-align: center; padding: 40px 20px; }
+  #confirmation .check { font-size: 4rem; margin-bottom: 12px; animation: pop 0.5s cubic-bezier(.4,2,.6,1); }
+  @keyframes pop { from{transform:scale(0)} to{transform:scale(1)} }
+  #confirmation h2 { font-family: 'Fredoka One', cursive; font-size: 2rem; color: var(--blue-dark); }
+  #confirmation p.sub { color: var(--muted); margin-top: 8px; font-size: 1rem; max-width: 400px; margin: 8px auto 0; }
+  #confirmation .appt-summary { background: #f6faff; border-radius: 14px; padding: 18px 22px; text-align: left; max-width: 400px; margin: 22px auto 0; border: 2px solid #d8e8f5; }
+  #confirmation .appt-summary p { color: var(--text); margin: 4px 0; font-size: 0.9rem; }
+  #confirmation .appt-summary strong { color: var(--blue-dark); }
+  .email-status { margin: 14px auto 0; max-width: 400px; padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 700; text-align: center; display: none; }
+  .email-status.sending { background: #eef6ff; color: var(--blue); border: 1.5px solid #c0d8f0; display: block; }
+  .email-status.sent    { background: #edfbf3; color: #1a8a5a; border: 1.5px solid #a8e8c8; display: block; }
+  .email-status.failed  { background: #fff4f4; color: #c04040; border: 1.5px solid #f5bcbc; display: block; }
+  .book-another { margin-top: 22px; display: inline-block; background: var(--orange); color: white; border: none; cursor: pointer; font-family: 'Fredoka One', cursive; font-size: 1.1rem; padding: 12px 32px; border-radius: 99px; box-shadow: 0 3px 14px rgba(232,101,26,0.3); transition: transform 0.15s; }
+  .book-another:hover { transform: translateY(-2px); }
+  .schedule-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .schedule-header h2 { font-family: 'Fredoka One', cursive; font-size: 1.6rem; color: var(--blue-dark); }
+  .week-nav { display: flex; align-items: center; gap: 10px; }
+  .week-nav button { background: var(--blue); color: white; border: none; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+  .week-nav button:hover { background: var(--blue-dark); }
+  .week-nav span { font-weight: 800; color: var(--blue-dark); font-size: 0.9rem; }
+  .day-columns { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; overflow-x: auto; }
+  @media(max-width:700px) { .day-columns { grid-template-columns: repeat(3,1fr); } }
+  @media(max-width:420px) { .day-columns { grid-template-columns: repeat(2,1fr); } }
+  .day-col { min-width: 0; }
+  .day-col h3 { text-align: center; font-size: 0.75rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding-bottom: 6px; border-bottom: 2px solid #d8e8f5; margin-bottom: 8px; }
+  .day-col h3 .date-num { display: block; font-family: 'Fredoka One', cursive; font-size: 1.3rem; color: var(--blue-dark); letter-spacing: 0; }
+  .day-col h3.today .date-num { background: var(--blue); color: white; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; margin: 0 auto 2px; }
+  .appt-block { background: linear-gradient(135deg, var(--blue), var(--blue-dark)); color: white; border-radius: 10px; padding: 8px 10px; margin-bottom: 7px; font-size: 0.78rem; position: relative; box-shadow: 0 2px 10px rgba(26,111,189,0.2); cursor: pointer; transition: transform 0.15s; }
+  .appt-block:hover { transform: scale(1.02); }
+  .appt-block.spaw { background: linear-gradient(135deg, var(--orange), #c04a00); }
+  .appt-block.express { background: linear-gradient(135deg, #2ebd87, #1a8a5a); }
+  .appt-block .appt-time { font-weight: 800; font-size: 0.72rem; opacity: 0.85; }
+  .appt-block .appt-name { font-weight: 800; font-size: 0.82rem; }
+  .appt-block .appt-dog { opacity: 0.85; font-size: 0.72rem; }
+  .appt-block .del-btn { position: absolute; top: 4px; right: 6px; background: rgba(255,255,255,0.25); border: none; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 0.65rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+  .appt-block .del-btn:hover { background: rgba(255,0,0,0.5); }
+  .empty-day { text-align: center; color: #c0cfe0; font-size: 0.75rem; padding: 10px 0; }
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .stat-card { background: white; border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); display: flex; gap: 12px; align-items: center; }
+  .stat-icon { font-size: 1.8rem; }
+  .stat-card .val { font-family: 'Fredoka One', cursive; font-size: 1.6rem; color: var(--blue-dark); line-height: 1; }
+  .stat-card .lbl { font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
+  .appt-list-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid #eef3f8; }
+  .appt-list-item:last-child { border-bottom: none; }
+  .appt-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; background: var(--blue); }
+  .appt-dot.spaw { background: var(--orange); }
+  .appt-dot.express { background: #2ebd87; }
+  .appt-info .owner { font-weight: 800; font-size: 0.95rem; color: var(--blue-dark); }
+  .appt-info .detail { font-size: 0.82rem; color: var(--muted); margin-top: 1px; }
+  .appt-info .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+  .appt-tag { font-size: 0.7rem; font-weight: 800; padding: 2px 9px; border-radius: 99px; background: #eef6ff; color: var(--blue); }
+  .appt-tag.orange { background: #fff4ec; color: var(--orange); }
+  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filter-chip { border: 2px solid #d8e8f5; border-radius: 99px; padding: 5px 14px; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.78rem; background: #f6faff; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .filter-chip.active { background: var(--blue); color: white; border-color: var(--blue); }
+  .gap { margin-bottom: 18px; }
+  .modal-overlay { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(10,30,60,0.45); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 20px; padding: 28px; max-width: 440px; width: 100%; box-shadow: 0 16px 60px rgba(0,0,0,0.2); animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+  .modal h3 { font-family: 'Fredoka One', cursive; font-size: 1.4rem; color: var(--blue-dark); margin-bottom: 14px; }
+  .modal-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #eef3f8; }
+  .modal-row:last-of-type { border: none; }
+  .modal-row span { font-size: 0.88rem; color: var(--muted); font-weight: 600; }
+  .modal-row strong { font-size: 0.88rem; color: var(--text); font-weight: 800; word-break: break-all; }
+  .modal-close { margin-top: 18px; width: 100%; padding: 11px; border: none; cursor: pointer; background: var(--blue); color: white; border-radius: 12px; font-family: 'Fredoka One', cursive; font-size: 1.05rem; transition: background 0.15s; }
+  .modal-close:hover { background: var(--blue-dark); }
+</style>
+</head>
+<body>
+<div class="bubble-bg">
+  <span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span>
+</div>
+
+<div class="page-wrap">
+  <header>
+    <div class="logo-row">
+      <span class="logo-paw" id="secretPaw" style="cursor:default;user-select:none">🐾</span>
+      <h1>Blue <span>Bubbles</span> Grooming</h1>
+      <span class="logo-paw">🐾</span>
+    </div>
+    <p class="tagline">Private One-on-One Dog Grooming Services</p>
+    <div class="header-badges">
+      <span class="badge">🚗 Pick Up &amp; Drop Off: $15+</span>
+      <span class="badge orange">🏠 In-Home Service: $15+</span>
+      <span class="badge">No Cages · No Rush</span>
+    </div>
+  </header>
+
+  <div class="owner-bar" id="ownerBar">
+    <button class="logout-btn" onclick="ownerLogout()">🔒 Lock Owner View</button>
+  </div>
+
+  <div class="tab-nav" id="tabNav">
+    <button class="tab-btn active" onclick="switchTab('book',event)">📅 Book Appointment</button>
+    <button class="tab-btn" id="scheduleTab" style="display:none" onclick="switchTab('schedule',event)">📋 My Schedule</button>
+  </div>
+
+  <!-- BOOKING VIEW -->
+  <div id="view-book" class="view active">
+    <div id="booking-form-wrap">
+
+      <div class="setup-notice" id="emailSetupNotice">
+        <strong>⚙️ Email Setup Required — Read Before Deploying</strong>
+        To activate email confirmations, open this file in a text editor and fill in the four
+        <code>EMAILJS_*</code> constants and <code>OWNER_EMAIL</code> near the top of the
+        &lt;script&gt; section. Sign up free at
+        <strong>emailjs.com</strong>, create a Service + two Templates (one for the client, one for
+        the owner), then paste your Service ID, Template IDs, and Public Key. Once all five values are
+        filled in, this notice will disappear automatically.
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">✂️</span> Choose Your Service</div>
+        <div class="service-picker">
+          <div class="svc-card" onclick="selectService(this,'full','Full Groom')">
+            <h4>🛁 Full Groom</h4>
+            <p>Bath · Blow Dry · Haircut · Nails · Ear Cleaning · Anal Gland · Sanitary Trim</p>
+            <div class="price">From $85</div>
+          </div>
+          <div class="svc-card" onclick="selectService(this,'spaw','Spaw Package')">
+            <h4>🌟 Spaw Package</h4>
+            <p>Full groom + Blueberry Facial · Nail Clipping · Paw Pad Cleaning · Cologne</p>
+            <div class="price">From $70</div>
+          </div>
+          <div class="svc-card" onclick="selectService(this,'express','Express Wash')">
+            <h4>🚿 Express Wash</h4>
+            <p>Double Shampoo · Blow Dry · Brush &amp; Comb · Blueberry Facial · Paw Cream</p>
+            <div class="price">From $45</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="gap"></div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🐶</span> Dog Size</div>
+        <div class="size-picker">
+          <button class="size-btn" onclick="selectSize(this,'small','Small (0–20 lbs)')">Small (0–20 lbs)</button>
+          <button class="size-btn" onclick="selectSize(this,'medium','Medium (21–40 lbs)')">Medium (21–40 lbs)</button>
+          <button class="size-btn" onclick="selectSize(this,'large','Large (41–70 lbs)')">Large (41–70 lbs)</button>
+          <button class="size-btn" onclick="selectSize(this,'xl','XL (71+ lbs)')">XL (71+ lbs)</button>
+        </div>
+      </div>
+
+      <div class="gap"></div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">✨</span> Add-Ons (optional)</div>
+        <div class="addon-grid">
+          <span class="addon-chip" onclick="toggleAddon(this,'Conditioner +$20')">💧 Conditioner +$20</span>
+          <span class="addon-chip" onclick="toggleAddon(this,'Premium Package +$40')">⭐ Premium Package +$40</span>
+          <span class="addon-chip" onclick="toggleAddon(this,'Flea &amp; Tick +$15')">🐛 Flea &amp; Tick +$15</span>
+          <span class="addon-chip" onclick="toggleAddon(this,'Teeth Cleaning +$10')">🦷 Teeth Cleaning +$10</span>
+          <span class="addon-chip" onclick="toggleAddon(this,'Hydration +$20')">💦 Hydration +$20</span>
+          <span class="addon-chip" onclick="toggleAddon(this,'De-shedding +$25')">🌀 De-shedding +$25</span>
+          <span class="addon-chip" onclick="toggleAddon(this,'Pick Up/Drop Off +$15')">🚗 Pick Up/Drop Off +$15</span>
+          <span class="addon-chip" onclick="toggleAddon(this,'In-Home Service +$15')">🏠 In-Home +$15</span>
+        </div>
+      </div>
+
+      <div class="gap"></div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">📝</span> Your Details</div>
+        <div class="booking-grid">
+          <div>
+            <label>Your Name *</label>
+            <input type="text" id="ownerName" placeholder="Jane Smith">
+          </div>
+          <div>
+            <label>Phone Number *</label>
+            <input type="tel" id="phone" placeholder="(555) 000-0000">
+          </div>
+          <div>
+            <label>Email Address *</label>
+            <input type="email" id="clientEmail" placeholder="you@email.com">
+          </div>
+          <div>
+            <label>Dog's Name *</label>
+            <input type="text" id="dogName" placeholder="Buddy">
+          </div>
+          <div>
+            <label>Dog Breed</label>
+            <input type="text" id="breed" placeholder="Golden Retriever">
+          </div>
+          <div>
+            <label>Preferred Date *</label>
+            <input type="date" id="apptDate">
+          </div>
+          <div>
+            <label>Preferred Time *</label>
+            <select id="apptTime">
+              <option value="">Select time…</option>
+              <option>8:00 AM</option><option>8:30 AM</option>
+              <option>9:00 AM</option><option>9:30 AM</option>
+              <option>10:00 AM</option><option>10:30 AM</option>
+              <option>11:00 AM</option><option>11:30 AM</option>
+              <option>12:00 PM</option><option>12:30 PM</option>
+              <option>1:00 PM</option><option>1:30 PM</option>
+              <option>2:00 PM</option><option>2:30 PM</option>
+              <option>3:00 PM</option><option>3:30 PM</option>
+              <option>4:00 PM</option><option>4:30 PM</option>
+              <option>5:00 PM</option>
+            </select>
+          </div>
+          <div class="full-span">
+            <label>Special Notes</label>
+            <textarea id="notes" placeholder="Allergies, behavior notes, special requests…"></textarea>
+          </div>
+        </div>
+        <div class="gap"></div>
+        <div class="price-estimate">
+          <span>Estimated Total:</span>
+          <strong id="priceDisplay">$—</strong>
+        </div>
+        <div class="email-notice" id="emailNoticeBar" style="display:none">
+          📧 A confirmation email will be sent to you and the groomer upon booking.
+        </div>
+        <div class="gap"></div>
+        <button class="submit-btn" id="submitBtn" onclick="submitBooking()">🐾 Confirm Appointment</button>
+      </div>
+    </div>
+
+    <div id="confirmation">
+      <div class="check">🎉</div>
+      <h2>You're Booked!</h2>
+      <p class="sub">Thank you! Your appointment has been confirmed. Text us anytime to adjust.</p>
+      <div class="appt-summary" id="confSummary"></div>
+      <div class="email-status" id="emailStatus"></div>
+      <button class="book-another" onclick="bookAnother()">Book Another Appointment</button>
+    </div>
+  </div>
+
+  <!-- SCHEDULE VIEW -->
+  <div id="view-schedule" class="view">
+    <div class="stats-row" id="statsRow"></div>
+    <div class="card gap">
+      <div class="schedule-header">
+        <h2>📅 Week Schedule</h2>
+        <div class="week-nav">
+          <button onclick="prevWeek()">&#8249;</button>
+          <span id="weekLabel"></span>
+          <button onclick="nextWeek()">&#8250;</button>
+        </div>
+      </div>
+      <div class="day-columns" id="dayColumns"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span> All Appointments</div>
+      <div class="filter-bar">
+        <button class="filter-chip active" onclick="filterAppts(this,'all')">All</button>
+        <button class="filter-chip" onclick="filterAppts(this,'full')">Full Groom</button>
+        <button class="filter-chip" onclick="filterAppts(this,'spaw')">Spaw</button>
+        <button class="filter-chip" onclick="filterAppts(this,'express')">Express</button>
+      </div>
+      <div id="apptList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div id="loginOverlay">
+  <div class="login-box">
+    <div class="lock-icon">🔐</div>
+    <h3>Owner Access</h3>
+    <p>Enter your password to view the schedule</p>
+    <input type="password" id="pwInput" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPassword()">
+    <div class="login-error" id="loginError">Incorrect password. Try again.</div>
+    <button class="login-btn" onclick="checkPassword()">Unlock Schedule</button>
+    <br>
+    <button class="login-cancel" onclick="closeLogin()">Cancel</button>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalBox">
+    <h3>🐾 Appointment Details</h3>
+    <div id="modalContent"></div>
+    <button class="modal-close" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   EMAILJS CONFIGURATION
+   ══════════════════════════════════════════════════════════════
+   1. Sign up free at https://www.emailjs.com
+   2. Connect a mail service (Gmail, Outlook, etc.) → copy the Service ID
+   3. Create TWO Email Templates:
+      Template A — CLIENT confirmation
+        Subject: "Your Blue Bubbles Grooming appointment is confirmed!"
+        Body variables: {{to_name}}, {{dog_name}}, {{service}},
+                        {{date}}, {{time}}, {{price}}, {{addons}}, {{notes}}
+      Template B — OWNER notification
+        Subject: "New booking: {{dog_name}} on {{date}}"
+        Body variables: same as above + {{owner_phone}}, {{owner_email}}
+   4. Copy your Public Key from Account → API Keys
+   5. Fill in the five constants below and save the file.
+   ══════════════════════════════════════════════════════════════ */
+const EMAILJS_PUBLIC_KEY      = '';  // e.g. 'abc123XYZ'
+const EMAILJS_SERVICE_ID      = '';  // e.g. 'service_abc123'
+const EMAILJS_TEMPLATE_CLIENT = '';  // e.g. 'template_client_abc'
+const EMAILJS_TEMPLATE_OWNER  = '';  // e.g. 'template_owner_abc'
+const OWNER_EMAIL             = '';  // e.g. 'groomer@youremail.com'
+
+const EMAIL_CONFIGURED = !!(EMAILJS_PUBLIC_KEY && EMAILJS_SERVICE_ID &&
+                            EMAILJS_TEMPLATE_CLIENT && EMAILJS_TEMPLATE_OWNER && OWNER_EMAIL);
+if (EMAIL_CONFIGURED) {
+  emailjs.init(EMAILJS_PUBLIC_KEY);
+  document.getElementById('emailSetupNotice').style.display = 'none';
+  document.getElementById('emailNoticeBar').style.display   = 'flex';
+}
+
+/* ── STATE ── */
+let selectedService = null, selectedSize = null, selectedAddons = [];
+let appointments = [];
+let currentWeekOffset = 0, currentFilter = 'all';
+
+/* ── STORAGE ── */
+function loadAppts() {
+  try {
+    const raw = localStorage.getItem('bbg_appts');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) { appointments = parsed; return; }
+    }
+  } catch(e) { console.warn('Load error:', e); }
+  appointments = [];
+}
+function saveAppts() {
+  try { localStorage.setItem('bbg_appts', JSON.stringify(appointments)); }
+  catch(e) { console.warn('Save error:', e); }
+}
+
+/* ── PRICES ── */
+const prices = {
+  full:    { small:85,  medium:105, large:130, xl:160 },
+  spaw:    { small:70,  medium:80,  large:100, xl:120 },
+  express: { small:45,  medium:55,  large:75,  xl:85  }
+};
+const addonPrices = {
+  'Conditioner +$20':20,'Premium Package +$40':40,'Flea & Tick +$15':15,
+  'Teeth Cleaning +$10':10,'Hydration +$20':20,'De-shedding +$25':25,
+  'Pick Up/Drop Off +$15':15,'In-Home Service +$15':15
+};
+
+/* ── BOOKING UI ── */
+function selectService(el, key, label) {
+  document.querySelectorAll('.svc-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected'); selectedService = {key, label}; updatePrice();
+}
+function selectSize(el, key, label) {
+  document.querySelectorAll('.size-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected'); selectedSize = {key, label}; updatePrice();
+}
+function toggleAddon(el, key) {
+  el.classList.toggle('selected');
+  if (el.classList.contains('selected')) selectedAddons.push(key);
+  else selectedAddons = selectedAddons.filter(a=>a!==key);
+  updatePrice();
+}
+function updatePrice() {
+  const d = document.getElementById('priceDisplay');
+  if (!selectedService || !selectedSize) { d.textContent='$—'; return; }
+  const base  = prices[selectedService.key][selectedSize.key];
+  const extra = selectedAddons.reduce((s,a)=>s+(addonPrices[a]||0), 0);
+  d.textContent = '$'+(base+extra)+'+';
+}
+
+/* ── SUBMIT ── */
+function submitBooking() {
+  const name  = document.getElementById('ownerName').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const email = document.getElementById('clientEmail').value.trim();
+  const dog   = document.getElementById('dogName').value.trim();
+  const date  = document.getElementById('apptDate').value;
+  const time  = document.getElementById('apptTime').value;
+
+  if (!name || !phone || !dog || !date || !time || !selectedService || !selectedSize) {
+    alert('Please fill in all required fields and select a service & size! 🐾'); return;
+  }
+  if (!email) { alert('Please enter your email address! 📧'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Please enter a valid email address. 📧'); return; }
+
+  const price = prices[selectedService.key][selectedSize.key] +
+                selectedAddons.reduce((s,a)=>s+(addonPrices[a]||0),0);
+  const appt = {
+    id: Date.now(), owner: name, phone, email, dog,
+    breed: document.getElementById('breed').value.trim(),
+    date, time,
+    service: selectedService.label, serviceKey: selectedService.key,
+    size: selectedSize.label,
+    addons: [...selectedAddons],
+    notes: document.getElementById('notes').value.trim(),
+    price
+  };
+
+  appointments.push(appt);
+  saveAppts();
+  showConfirmation(appt);
+  if (EMAIL_CONFIGURED) sendEmails(appt);
+}
+
+/* ── EMAIL ── */
+async function sendEmails(appt) {
+  const el = document.getElementById('emailStatus');
+  el.className = 'email-status sending';
+  el.textContent = '📧 Sending confirmation emails…';
+
+  const params = {
+    dog_name:    appt.dog + (appt.breed ? ' ('+appt.breed+')' : ''),
+    service:     appt.service + ' · ' + appt.size,
+    date:        formatDate(appt.date),
+    time:        appt.time,
+    price:       '$'+appt.price+'+',
+    addons:      appt.addons.length ? appt.addons.join(', ') : 'None',
+    notes:       appt.notes || 'None',
+    owner_name:  appt.owner,
+    owner_phone: appt.phone || '—',
+    owner_email: appt.email || '—',
+  };
+
+  try {
+    if (appt.email) {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_CLIENT,
+        { ...params, to_name: appt.owner, to_email: appt.email });
+    }
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_OWNER,
+      { ...params, to_name: 'Blue Bubbles Grooming', to_email: OWNER_EMAIL });
+
+    el.className = 'email-status sent';
+    el.textContent = '✅ Confirmation emails sent to you and the groomer!';
+  } catch(err) {
+    console.error('EmailJS error:', err);
+    el.className = 'email-status failed';
+    el.textContent = '⚠️ Booking saved! Email delivery failed — please screenshot this confirmation.';
+  }
+}
+
+/* ── CONFIRMATION ── */
+function showConfirmation(appt) {
+  document.getElementById('booking-form-wrap').style.display = 'none';
+  document.getElementById('confirmation').style.display = 'block';
+  document.getElementById('emailStatus').className = 'email-status';
+  const breedStr = appt.breed ? ' (' + appt.breed + ')' : '';
+  document.getElementById('confSummary').innerHTML =
+    '<p><strong>👤 Owner:</strong> '+appt.owner+'</p>'+
+    '<p><strong>📞 Phone:</strong> '+(appt.phone||'—')+'</p>'+
+    '<p><strong>📧 Email:</strong> '+appt.email+'</p>'+
+    '<p><strong>🐶 Dog:</strong> '+appt.dog+breedStr+'</p>'+
+    '<p><strong>✂️ Service:</strong> '+appt.service+' · '+appt.size+'</p>'+
+    '<p><strong>📅 Date:</strong> '+formatDate(appt.date)+' at '+appt.time+'</p>'+
+    '<p><strong>💰 Est. Total:</strong> $'+appt.price+'+</p>'+
+    (appt.addons.length?'<p><strong>✨ Add-ons:</strong> '+appt.addons.join(', ')+'</p>':'')+
+    (appt.notes?'<p><strong>📝 Notes:</strong> '+appt.notes+'</p>':'');
+}
+
+function bookAnother() {
+  document.getElementById('booking-form-wrap').style.display = '';
+  document.getElementById('confirmation').style.display = 'none';
+  selectedService = null; selectedSize = null; selectedAddons = [];
+  document.querySelectorAll('.svc-card,.size-btn,.addon-chip').forEach(e=>e.classList.remove('selected'));
+  ['ownerName','phone','clientEmail','dogName','breed','apptDate','notes'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('apptTime').value = '';
+  updatePrice();
+}
+
+/* ── SCHEDULE ── */
+function renderSchedule() {
+  loadAppts(); // always reload fresh from storage
+  renderStats(); renderWeek(); renderList();
+}
+function renderStats() {
+  const today = new Date().toISOString().slice(0,10);
+  const todayA = appointments.filter(a=>a.date===today);
+  const now=new Date(), startW=new Date(now); startW.setDate(now.getDate()-now.getDay());
+  const endW=new Date(startW); endW.setDate(startW.getDate()+7);
+  const weekA = appointments.filter(a=>{ const d=new Date(a.date+'T12:00'); return d>=startW&&d<endW; });
+  const rev = appointments.reduce((s,a)=>s+a.price,0);
+  document.getElementById('statsRow').innerHTML =
+    '<div class="stat-card"><span class="stat-icon">📅</span><div><div class="val">'+todayA.length+'</div><div class="lbl">Today\'s Appts</div></div></div>'+
+    '<div class="stat-card"><span class="stat-icon">🗓️</span><div><div class="val">'+weekA.length+'</div><div class="lbl">This Week</div></div></div>'+
+    '<div class="stat-card"><span class="stat-icon">🐶</span><div><div class="val">'+appointments.length+'</div><div class="lbl">Total Booked</div></div></div>'+
+    '<div class="stat-card"><span class="stat-icon">💰</span><div><div class="val">$'+rev+'</div><div class="lbl">Est. Revenue</div></div></div>';
+}
+function getWeekDates(offset) {
+  const now=new Date(), day=now.getDay();
+  const sun=new Date(now); sun.setDate(now.getDate()-day+offset*7);
+  return Array.from({length:7},(_,i)=>{ const d=new Date(sun); d.setDate(sun.getDate()+i); return d; });
+}
+function renderWeek() {
+  const days=getWeekDates(currentWeekOffset), today=new Date().toISOString().slice(0,10);
+  const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const nm=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  document.getElementById('weekLabel').textContent =
+    mo[days[0].getMonth()]+' '+days[0].getDate()+' – '+mo[days[6].getMonth()]+' '+days[6].getDate();
+  document.getElementById('dayColumns').innerHTML = days.map(d=>{
+    const iso=d.toISOString().slice(0,10), isT=iso===today;
+    const da=appointments.filter(a=>a.date===iso).sort((a,b)=>a.time.localeCompare(b.time));
+    return '<div class="day-col"><h3 class="'+(isT?'today':'')+'">'+nm[d.getDay()]+
+      '<span class="date-num">'+d.getDate()+'</span></h3>'+
+      (da.length===0?'<div class="empty-day">—</div>':
+        da.map(a=>'<div class="appt-block '+a.serviceKey+'" onclick="openModal('+a.id+')">'+
+          '<button class="del-btn" onclick="deleteAppt(event,'+a.id+')">×</button>'+
+          '<div class="appt-time">'+a.time+'</div>'+
+          '<div class="appt-name">'+a.dog+'</div>'+
+          '<div class="appt-dog">'+a.service+'</div></div>').join(''))+
+      '</div>';
+  }).join('');
+}
+function renderList() {
+  const list=document.getElementById('apptList');
+  let f=currentFilter==='all'?appointments:appointments.filter(a=>a.serviceKey===currentFilter);
+  f=[...f].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  if(!f.length){ list.innerHTML='<p style="color:var(--muted);text-align:center;padding:20px">No appointments yet 🐾</p>'; return; }
+  list.innerHTML=f.map(a=>
+    '<div class="appt-list-item" onclick="openModal('+a.id+')" style="cursor:pointer">'+
+    '<div class="appt-dot '+a.serviceKey+'"></div>'+
+    '<div class="appt-info">'+
+    '<div class="owner">'+a.owner+' — '+a.dog+(a.breed?' ('+a.breed+')':'')+'</div>'+
+    '<div class="detail">📅 '+formatDate(a.date)+' · ⏰ '+a.time+' · 📞 '+(a.phone||'—')+(a.email?' · 📧 '+a.email:'')+'</div>'+
+    '<div class="tags"><span class="appt-tag">'+a.service+'</span><span class="appt-tag">'+a.size+'</span>'+
+    '<span class="appt-tag orange">$'+a.price+'+</span>'+
+    a.addons.map(x=>'<span class="appt-tag">'+x.split(' ')[0]+'</span>').join('')+'</div>'+
+    '</div></div>').join('');
+}
+function filterAppts(el,key){
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active'); currentFilter=key; renderList();
+}
+function prevWeek(){ currentWeekOffset--; renderWeek(); }
+function nextWeek(){ currentWeekOffset++; renderWeek(); }
+function deleteAppt(e,id){
+  e.stopPropagation();
+  if(!confirm('Remove this appointment?')) return;
+  appointments=appointments.filter(a=>a.id!==id);
+  saveAppts(); renderSchedule();
+}
+function openModal(id){
+  const a=appointments.find(x=>x.id===id); if(!a) return;
+  document.getElementById('modalContent').innerHTML=
+    '<div class="modal-row"><span>Owner</span><strong>'+a.owner+'</strong></div>'+
+    '<div class="modal-row"><span>Phone</span><strong>'+(a.phone||'—')+'</strong></div>'+
+    (a.email?'<div class="modal-row"><span>Email</span><strong>'+a.email+'</strong></div>':'')+
+    '<div class="modal-row"><span>Dog</span><strong>'+a.dog+(a.breed?' ('+a.breed+')':'')+'</strong></div>'+
+    '<div class="modal-row"><span>Service</span><strong>'+a.service+'</strong></div>'+
+    '<div class="modal-row"><span>Size</span><strong>'+a.size+'</strong></div>'+
+    '<div class="modal-row"><span>Date &amp; Time</span><strong>'+formatDate(a.date)+' · '+a.time+'</strong></div>'+
+    '<div class="modal-row"><span>Est. Price</span><strong>$'+a.price+'+</strong></div>'+
+    (a.addons.length?'<div class="modal-row"><span>Add-ons</span><strong>'+a.addons.join(', ')+'</strong></div>':'')+
+    (a.notes?'<div class="modal-row"><span>Notes</span><strong>'+a.notes+'</strong></div>':'');
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modalOverlay')||!e.target)
+    document.getElementById('modalOverlay').classList.remove('open');
+}
+
+/* ── HELPERS ── */
+function formatDate(iso){
+  const [y,m,d]=iso.split('-');
+  return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+' '+d+', '+y;
+}
+
+/* ── AUTH ── */
+const OWNER_PASS = 'bluebubbles2024';
+let ownerUnlocked = false;
+let pawClickCount=0, pawTimer=null;
+document.getElementById('secretPaw').addEventListener('click',function(){
+  pawClickCount++; clearTimeout(pawTimer);
+  pawTimer=setTimeout(()=>{ pawClickCount=0; },600);
+  if(pawClickCount>=3){ pawClickCount=0; ownerUnlocked?switchTab('schedule',null):openLogin(); }
+});
+function openLogin(){
+  document.getElementById('pwInput').value='';
+  document.getElementById('loginError').style.display='none';
+  document.getElementById('loginOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('pwInput').focus(),100);
+}
+function closeLogin(){ document.getElementById('loginOverlay').classList.remove('open'); }
+function checkPassword(){
+  const val=document.getElementById('pwInput').value;
+  if(val===OWNER_PASS){
+    ownerUnlocked=true; closeLogin();
+    document.getElementById('scheduleTab').style.display='';
+    document.getElementById('ownerBar').classList.add('visible');
+    switchTab('schedule',null);
+  } else {
+    const err=document.getElementById('loginError');
+    err.style.display='block';
+    document.getElementById('pwInput').value='';
+    document.getElementById('pwInput').focus();
+    setTimeout(()=>err.style.display='none',3000);
+  }
+}
+function ownerLogout(){
+  ownerUnlocked=false;
+  document.getElementById('scheduleTab').style.display='none';
+  document.getElementById('ownerBar').classList.remove('visible');
+  switchTab('book',null);
+}
+
+/* ── TAB SWITCH ── */
+function switchTab(tab,e){
+  if(tab==='schedule'&&!ownerUnlocked){ openLogin(); return; }
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+tab).classList.add('active');
+  if(e&&e.currentTarget){ e.currentTarget.classList.add('active'); }
+  else {
+    if(tab==='book') document.querySelector('.tab-btn:not(#scheduleTab)').classList.add('active');
+    if(tab==='schedule') document.getElementById('scheduleTab').classList.add('active');
+  }
+  if(tab==='schedule') renderSchedule();
+}
+
+/* ── INIT ── */
+(function(){
+  loadAppts();
+  document.getElementById('apptDate').min = new Date().toISOString().slice(0,10);
+  if(appointments.length===0){
+    const d1=new Date(); d1.setDate(d1.getDate()+1);
+    const d2=new Date(); d2.setDate(d2.getDate()+2);
+    const d3=new Date();
+    appointments=[
+      {id:1,owner:'Maria L.',phone:'562-555-0101',email:'maria@example.com',dog:'Coco',breed:'Poodle',
+       date:d3.toISOString().slice(0,10),time:'10:00 AM',service:'Full Groom',serviceKey:'full',
+       size:'Small (0–20 lbs)',addons:['Conditioner +$20'],notes:'Nervous around loud dryers',price:105},
+      {id:2,owner:'James T.',phone:'562-555-0202',email:'james@example.com',dog:'Max',breed:'Lab',
+       date:d1.toISOString().slice(0,10),time:'1:00 PM',service:'Spaw Package',serviceKey:'spaw',
+       size:'Large (41–70 lbs)',addons:[],notes:'',price:100},
+      {id:3,owner:'Sofia R.',phone:'562-555-0303',email:'sofia@example.com',dog:'Bella',breed:'Shih Tzu',
+       date:d2.toISOString().slice(0,10),time:'11:30 AM',service:'Express Wash',serviceKey:'express',
+       size:'Small (0–20 lbs)',addons:['Flea & Tick +$15'],notes:'Pick up needed',price:60},
+    ];
+    saveAppts();
+  }
+})();
+</script>
+</body>
+</html>
